@@ -25,7 +25,7 @@ def solve_for_P_and_theta0(P_values, theta0_values, other_params):
                 solutions[i, j] = np.nan
     return solutions
 
-# 参数设置
+# 参数
 P_values = np.linspace(0, 10, 50)
 theta0_values = np.linspace(0, 5, 50)  # 修正：linspace不是linespace
 
@@ -39,14 +39,13 @@ k_d = 0.8147
 other_params = [k_m, k_p, k, k_d, k_w] 
 solutions = solve_for_P_and_theta0(P_values, theta0_values, other_params)
 
-# 创建网格
 P_grid, theta0_grid = np.meshgrid(P_values, theta0_values, indexing='ij')
 
-# 3D绘图
+# 3D作图
 fig = plt.figure(figsize=(12, 8))
 ax = fig.add_subplot(111, projection='3d')
 
-# 绘制曲面
+# 画曲面
 surf = ax.plot_surface(P_grid, theta0_grid, solutions, 
                       cmap='viridis', alpha=0.8, 
                       linewidth=0, antialiased=True)
@@ -56,7 +55,7 @@ ax.set_ylabel('Reference Angle $\\theta_0$')
 ax.set_zlabel('Steady State $\\theta^*$')
 ax.set_title('Steady State vs $P_{in}$ and $\\theta_0$')
 
-# 添加颜色条
+# 添加颜色映射
 fig.colorbar(surf, ax=ax, shrink=0.5, aspect=5)
 
 plt.tight_layout()
@@ -106,7 +105,7 @@ def solve_for_P_and_theta0(P_values, theta0_values, other_params):
                 solutions[i, j] = np.nan
     return solutions
 
-# 参数设置
+# 参数
 P_values = np.linspace(0.1, 10, 100)  # 从0.1开始避免除零
 theta0_values = np.linspace(0, 5, 100)
 
@@ -194,7 +193,7 @@ plt.show()
 
 # 对比不同 theta0 下 θ* 随 P_in 的变化
 theta0_list = [0, 0.01,0.02,0.05,0.1,0.25,0.5,1,1.5,2]
-# 手动选择一组柔和颜色
+# 挑一组好看的颜色
 soft_colors = [
     "#771e1e", "#ae4545", "#ce90c7", "#9a87eb", "#8097d3",
     "#83bfd9", "#aae4d2", "#c7ebcf", "#bae190", "#f1e191"
@@ -238,8 +237,8 @@ soft_colors = [
 
 for i, P_val in enumerate(P_list):
     solutions = []
-    for theta0 in theta0_values:  # 修正：这里应该是 theta0，不是 p
-        params = [k_m, k_p, k, k_d, P_val, k_w, theta0]  # 修正：使用 P_val 和 theta0
+    for theta0 in theta0_values: 
+        params = [k_m, k_p, k, k_d, P_val, k_w, theta0] 
         try:
             result = root(implicit_equation, 0.1, args=(params,))
             if result.success:
@@ -353,8 +352,8 @@ def find_kappa_star(params, theta_star, kappa_guess=10000.0):
         print(f"求解错误: {e}")
         return None
 
-# 使用示例
-kappa_initial_guess = 10.0  # 根据您的物理意义选择合适的初始值
+# 主函数
+kappa_initial_guess = 10.0  
 kappa_star = find_kappa_star(parameters, theta_star.x[0], kappa_initial_guess)
 
 if kappa_star is not None:

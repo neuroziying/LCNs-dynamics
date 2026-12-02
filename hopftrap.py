@@ -4,7 +4,7 @@ from scipy.integrate import solve_ivp
 from scipy.signal import find_peaks
 import matplotlib.pyplot as plt
 
-# ------------------ 参数（你给的） ------------------
+# 参数
 E = 27318.7
 b = 5e-3
 h = 2e-6
@@ -31,7 +31,7 @@ def dP_dtheta(theta, P_in_val=P_in):
     ex = np.exp(-k_w*(theta - theta_0))
     return P_in_val * (k_w * ex) / (1.0 + ex)**2
 
-# ------------------ J(kappa)（你给的那式） ------------------
+# ------------------ J(kappa) ------------------
 def J_of_kappa(kappa):
     # 避免 kappa=0 的除法问题
     if abs(kappa) < 1e-12:
@@ -43,7 +43,7 @@ def J_of_kappa(kappa):
     term3 = (2.0*l*(np.sin(phi/2.0)**2) / (kappa**3 * phi))**2
     return rho * b * h * (term1 + term2 + term3)
 
-# ------------------ 1) 解 theta*（稳态） ------------------
+# 解稳态角度 theta* ------------------
 gain = (k_m * k_p) / (k_theta * k_d)
 def eq_theta(theta):
     return theta - gain * P_of_theta(theta)
@@ -54,7 +54,7 @@ def solve_theta_star(theta_guess=theta_0):
         raise RuntimeError("theta* 求解失败: " + str(msg))
     return float(sol[0])
 
-# ------------------ 2) 用你给的 J(κ*) 等式求 κ* ------------------
+# 用 J(κ*) 公式求 κ* ------------------
 def compute_kappa_star_and_omega(theta_guess=theta_0):
     theta_star = solve_theta_star(theta_guess)
     Pp = dP_dtheta(theta_star)
@@ -67,7 +67,7 @@ def compute_kappa_star_and_omega(theta_guess=theta_0):
     # root solve J_of_kappa(kappa) - RHS = 0
     def F(kappa): return J_of_kappa(kappa) - RHS
     # try multiple initial guesses (kappa positive is curvature 1/r)
-    guesses = [0.5, 1.0, 5.0, 10.0, 50.0, 100.0]
+    guesses = [0.5, 1.0, 5.0, 10.0, 50.0, 100.0]  %（为了减少计算量，只在猜测附近扫描求根，如果时间和算力充足可以直接求根）
     kappa_star = None
     for g in guesses:
         try:
@@ -79,12 +79,12 @@ def compute_kappa_star_and_omega(theta_guess=theta_0):
         except Exception:
             pass
     if kappa_star is None:
-        raise RuntimeError("未能找到 kappa*，尝试更多初猜或检查 J_of_kappa.")
+        raise RuntimeError("未能找到 kappa*，尝试用其他假设解或检查 J_of_kappa.")
     Jk = J_of_kappa(kappa_star)
     omega_star = np.sqrt((k + c * k_d) / Jk)
     return theta_star, kappa_star, omega_star
 
-# ------------------ 3) RHS / ODE （常 kappa） ------------------
+# RHS / ODE （常数 kappa） ------------------
 def rhs_const_kappa(t, x, kappa):
     theta, thdot, T = x
     Jk = J_of_kappa(kappa)
@@ -92,15 +92,15 @@ def rhs_const_kappa(t, x, kappa):
     Tdot = k_p * P_of_theta(theta) - k_d * T
     return [thdot, thdd, Tdot]
 
-# ------------------ 4) RHS / ODE （kappa = kappa(t) 由 theta, t 决定） ------------------
+# RHS / ODE （kappa = kappa(t) 由 theta, t 决定） ------------------
 def kappa_time_from_theta(theta, kappa0):
-    # 你的给法： κ(t)=κ0 - (k_m k_p P)/(EI k_d) * (1 + C e^{-k_d t})
-    # 注意： k_theta = EI/ell  so EI = k_theta * Leff (近似)
+    #  κ(t)=κ0 - (k_m k_p P)/(EI k_d) * (1 + C e^{-k_d t})
+    #  k_theta = EI/ell  so EI = k_theta * Leff (近似)
     EI = k_theta * Leff
     P = P_of_theta(theta)
     return kappa0 - (k_m * k_p * P) / (EI * k_d) * (1.0 + C * np.exp(-k_d * 0.0))  # if want t-dependence, handle separately
 
-# 更直接：我们在 RHS 中把 kappa(t) 写为显式时间函数，用 t 和 theta(t) 估计
+# 在 RHS 中把 kappa(t) 写为显式时间函数，用 t 和 theta(t) 估计
 def rhs_time_varying_kappa(t, x, kappa0):
     theta, thdot, T = x
     # compute P(theta) and T-dependent factor
@@ -114,7 +114,7 @@ def rhs_time_varying_kappa(t, x, kappa0):
     Tdot = k_p * P - k_d * T
     return [thdot, thdd, Tdot]
 
-# ------------------ 5) 仿真辅助：simulate 与 提取频率/振幅 ------------------
+# 仿真，提取频率/振幅 ------------------
 from scipy.integrate import solve_ivp
 def simulate_const_kappa(kappa, tspan=(0,1.0), dt=1e-4, x0=None):
     if x0 is None:
@@ -147,7 +147,7 @@ def extract_amp_freq(t, y, discard=0.5):
         return amp, freq
     return 0.0, 0.0
 
-# ------------------ 6) 使用示例 ------------------
+# 主函数
 if __name__ == "__main__":
     theta_star, kappa_star, omega_star = compute_kappa_star_and_omega()
     print("theta* =", theta_star)
@@ -169,7 +169,7 @@ if __name__ == "__main__":
     amp3, freq3 = extract_amp_freq(t3,y3)
     print("time-varying amp, freq (after transients):", amp3, freq3)
 
-    # 画图参考
+    # 画图
     plt.figure(); plt.plot(t, y[0,:],linewidth = 5); plt.title("const kappa theta(t)"); plt.show()
     plt.figure(); plt.plot(t2, y2[0,:],linewidth = 5); plt.title("time-varying kappa1 theta(t)"); plt.show()
     plt.figure(); plt.plot(t3, y3[0,:],linewidth = 5); plt.title("time-varying kappa2 theta(t)"); plt.show()

@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 
 # ============================
 
-csv_path = r"E:/data & works/LCNs\sync/升温降温.csv"
+csv_path = r"E:/data & works/LCNs\sync/升温降温.csv" % 这个是我电脑上的路径
 
 # 升温区间（start, end）
 heating_intervals = [
@@ -35,16 +35,14 @@ dt = np.mean(np.diff(t))
 
 
 # ======================================================
-# 工具：根据时间区间截取数组
+# 一个根据时间区间截取数组的工具函数
 # ======================================================
 def extract_segment(t, T, t_start, t_end):
     mask = (t >= t_start) & (t <= t_end)
     return t[mask] - t_start, T[mask]
 
 
-# ======================================================
 # 1. 计算 kd（降温段）：Ṫ = -k_d * T → ln(T) = -k_d t + C
-# ======================================================
 kd_list = []
 for (t0, t1) in cooling_intervals:
     tc, Tc = extract_segment(t, T, t0, t1)
@@ -65,20 +63,17 @@ print("kd values =", kd_list)
 print(f"kd_mean = {kd_mean:.6f},  kd_std = {kd_std:.6f}")
 
 
-# ======================================================
-# 2. 计算 kp（升温段）
-#    模型: Ṫ = k_p*P_in - k_d*T
-# ======================================================
+# 2. 计算 kp（升温段）: Ṫ = k_p*P_in - k_d*T
 kp_list = []
 for (t0, t1) in heating_intervals:
     th, Th = extract_segment(t, T, t0, t1)
 
     dTdt = np.gradient(Th, th)
 
-    # 离散点求 kp：kp = (dTdt + kd*T) / P
+    # 离散求 kp = (dTdt + kd*T) / P
     kp_segment = (dTdt + kd_mean * Th) / P_in
 
-    # 去掉开头/结尾的 noisy 点
+    # 去掉开头/结尾的noise
     kp_segment = kp_segment[2:-2]
 
     kp_list.append(np.mean(kp_segment))
@@ -91,9 +86,7 @@ print("kp values =", kp_list)
 print(f"kp_mean = {kp_mean:.6f},  kp_std = {kp_std:.6f}")
 
 
-# ======================================================
 # 3. 使用 kd_mean & kp_mean 重建模型并画图
-# ======================================================
 T_sim = np.zeros_like(T)
 T_sim[0] = T[0]
 
@@ -105,9 +98,7 @@ for i in range(1, len(t)):
     T_sim[i] = T_sim[i-1] + (kp_mean*P - kd_mean*T_sim[i-1]) * dt
 
 
-# ======================================================
 # 4. 画图
-# ======================================================
 plt.figure(figsize=(10,5))
 plt.plot(t, T, label="Measured T(t)", color="black", linewidth=1.5)
 plt.plot(t, T_sim, label="Reconstructed Model", color="red", linestyle='--')
